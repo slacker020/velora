@@ -29,7 +29,7 @@ jobs:
       - name: Generate Xcode project
         run: |
           cd VELORA
-          xcodegen generate --project-name VELORA
+          xcodegen generate
           ls -la
 
       - name: Build unsigned Release IPA (arm64)
