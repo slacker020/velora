@@ -99,7 +99,7 @@ final class DownloadManager: NSObject, ObservableObject {
 
     private func markTrackDownloaded(item: DownloadItem) {
         guard let context = modelContext else { return }
-        let audioURL = item.audioURLString
+        let audioURL: String? = item.audioURLString
         let descriptor = FetchDescriptor<Track>(predicate: #Predicate<Track> { $0.audioURLString == audioURL })
         if let track = try? context.fetch(descriptor).first {
             track.isDownloaded = true
