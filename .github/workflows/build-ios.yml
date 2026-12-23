@@ -1,0 +1,52 @@
+name: Build VELORA IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: |
+          brew install xcodegen
+          xcodegen --version
+
+      - name: Generate Xcode project
+        run: |
+          cd VELORA
+          xcodegen generate --project-name VELORA
+          ls -la
+
+      - name: Build unsigned Release IPA (arm64)
+        run: |
+          xcodebuild -project VELORA/VELORA.xcodeproj -scheme VELORA -configuration Release -arch arm64 -destination 'platform=iOS' DEVELOPMENT_TEAM="" CODE_SIGNING_ALLOWED=NO -derivedDataPath ./DerivedData
+
+      - name: Create Payload/VELORA.app and IPA
+        run: |
+          mkdir -p Payload
+          cp -r DerivedData/Build/Products/Release-arm64-iphoneos/VELORA.app Payload/
+          zip -q -j VELORA.ipa Payload/VELORA.app
+          ls -lh VELORA.ipa
+          ls -R Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VELORA-ipa
+          path: VELORA.ipa
+          retention-days: 30

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/PLIST/1.0/DTD/">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>ru</string>
+    <key>CFBundleExecutableFile</key>
+    <string>$(EXECUTABLE_NAME)</string>
+    <key>CFBundleIdentifier</key>
+    <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+    <key>CFBundleInfoPlistVersion</key>
+    <string>50</string>
+    <key>CFBundleName</key>
+    <string>$(PRODUCT_NAME)</string>
+    <key>CFBundlePackageType</key>
+    <string>APPE</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>LSRequiresSignUp</key>
+    <false/>
+    <key>LSApplicationCategory</key>
+    <string>public.appcategory.music</string>
+    <key>UIPhotosUsageDescription</key>
+    <string>VELORA использует изображения для обложек треков.</string>
+    <key>UIBackgroundModes</key>
+    <array>
+        <string>audio</string>
+        <string>fetch</string>
+    </array>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>UIAppIconFile</key>
+    <string>AppIcon</string>
+    <key>NSUserActivityTypes</key>
+    <array>
+        <string>NSUserActivityTypePlayback</string>
+    </array>
+    <key>CFBundleIconType</key>
+    <string>Bundle1AppIcon</string>
+</dict>
+</plist>

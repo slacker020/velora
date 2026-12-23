@@ -1,0 +1,20 @@
+name: VELORA
+targets:
+  VELORA:
+    type: application
+    platform: iOS
+    deploymentTarget:
+      iOS: "26.0"
+    productName: VELORA
+    productIdentifier: com.velora.app
+    organizationName: VELORA
+    sources:
+      - path: VELORA
+        type: group
+    settings:
+      SWIFT_VERSION: 6.0
+      ARCHS: arm64
+      DEVELOPMENT_ASPECT: iPhone
+      TARGETED_ARCHITECTURE: arm64
+      ALWAYS_EMBED_SWIFT_ASSETS_IN_BUNDLE: YES
+      INFOPLIST_FILE: VELORA/Info.plist
