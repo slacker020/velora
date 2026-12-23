@@ -1,21 +1,21 @@
 # VELORA
 
-Нативное музыкальное приложение для iPhone на SwiftUI (Swift 6, iOS 26+), с Liquid Glass, AVFoundation, SwiftData и фоновыми загрузками через URLSession. Дизайн по присланному макету: глубокий тёмный фон, стеклянная навигация, мини-плеер и адаптивная палитра из обложки текущего трека.
+Нативное музыкальное приложение для iPhone на SwiftUI (iOS 26+, Swift 5 language mode под компилятором Swift 6), с Liquid Glass, AVFoundation, SwiftData и фоновыми загрузками через URLSession. Дизайн: глубокий тёмный фон, стеклянная навигация, мини-плеер и адаптивная палитра из обложки текущего трека.
 
 ## Что реализовано
 
-- **Главная**: недавние треки, рекомендации, популярная музыка, подборки по настроению, плейлисты.
-- **Поиск**: единый поиск по нескольким провайдерам (Internet Archive, SoundCloud, Jamendo, Mixcloud), история, подсказки, лучший результат, скачивание в один тап.
-- **Загрузка**: фоновая загрузка с прогрессом, пауза, отмена, возобновление, выбор качества, скачивание целых плейлистов, сохранение обложки и метаданных.
-- **Плеер**: большая обложка с адаптивным размытым фоном, стеклянные элементы управления, перемотка, повтор, перемешивание, очередь, Dynamic Island, фоновое воспроизведение, AirPlay, свайпы.
-- **Медиатека**: скачанные треки, избранное, альбомы, исполнители, создание/редактирование плейлистов, сортировка, статистика прослушивания, офлайн.
-- **Настройки**: светлая, тёмная и адаптивная темы, интенсивность стекла, качество, Wi-Fi only, очистка кеша, анимации, эквалайзер, таймер сна.
+- **Главная**: недавние треки, рекомендации, популярная музыка, подборки по настроению, плейлисты, вход в настройки.
+- **Поиск**: единый поиск по нескольким провайдерам (Internet Archive, SoundCloud, Jamendo, Mixcloud), история, лучший результат, скачивание в один тап, прогресс загрузки.
+- **Загрузка**: фоновая загрузка с прогрессом, пауза, отмена, возобновление, сохранение файла в Documents/Downloads.
+- **Плеер**: большая обложка, стеклянные элементы управления, перемотка, повтор, перемешивание, очередь, Dynamic Island, фоновое воспроизведение, AirPlay, свайп вниз для закрытия.
+- **Медиатека**: скачанные треки, избранное, плейлисты, запуск воспроизведения и перемешивание, офлайн.
+- **Настройки**: светлая, тёмная и системная темы, интенсивность стекла, качество, Wi-Fi only, очистка кеша, анимации, эквалайзер, таймер сна.
 
 ## Архитектура
 
-- MVVM, Swift Concurrency, SwiftData.
+- MVVM, SwiftData, Swift Concurrency.
 - `MusicProvider` - расширяемая система провайдеров: `InternetArchiveProvider`, `SoundCloudProvider`, `JamendoProvider`, `MixcloudProvider`.
-- `PlayerManager` - AVPlayer, очередь, repeat/shuffle, адаптивная палитра.
+- `PlayerManager` - AVPlayer, очередь, repeat/shuffle, адаптивная палитра, Now Playing.
 - `DownloadManager` - URLSession с background identifier, delegate, пауза/возобновление/отмена.
 - `AdaptiveColorService` - анализирует обложку и строит палитру для фона, акцентов и стекла.
 
@@ -27,10 +27,10 @@
 2. Выполните в PowerShell:
    ```powershell
    gh auth login
-   git clone <ваш репозиторий>
-   cd <репозиторий>
+   git clone https://github.com/slacker020/velora.git
+   cd velora
    ```
-3. Проверьте, что в корне есть папка `VELORA`, файл `VELORA/project.yml` и `.github/workflows/build-ios.yml`.
+3. В корне есть папка `VELORA`, файл `VELORA/project.yml` и `.github/workflows/build-ios.yml`.
 
 ### 2. Запуск
 
@@ -39,36 +39,37 @@ cd scripts
 .\build-and-download.ps1
 ```
 
-Скрипт запускает workflow `build-ios.yml` на `macos-26`, ждёт завершения и скачивает `VELORA.ipa` в папку `VELORA-ipa`.
+Скрипт запускает workflow `build-ios.yml` на `macos-15-intel` (Xcode 26.3, установка XcodeGen из релиза), ждёт завершения, автоматически перезапускает сборку, если GitHub не выделил macOS-раннер, и скачивает `VELORA.ipa` в папку `VELORA-ipa`.
 
 ### 3. Подпись и установка
 
 1. Скачайте и установите Sideloadly (Windows).
-2. Подпишите IPA через Sideloadly, включив опцию «Use custom icon» при необходимости.
+2. Подпишите IPA через Sideloadly.
 3. Подключите iPhone и установите приложение.
-4. Разрешите запуск из настроек безопасности iPhone.
+4. При необходимости разрешите запуск из настроек безопасности iPhone.
 
 ## Что проверено и что требует ключей
 
-- ✅ Сборка через XcodeGen + `xcodebuild` Release, arm64, unsigned - по workflow, без локального Xcode.
-- ✅ Структура проекта, SwiftData модели, MVVM, AVPlayer, URLSession фоновые загрузки.
+- ✅ Сборка через XcodeGen + `xcodebuild` Release, arm64, unsigned без локального Xcode.
+- ✅ `Info.plist`, `Assets.xcassets` (AppIcon 1024, AccentColor), SwiftData модели, MVVM, AVPlayer, URLSession фоновые загрузки.
 - ⚠️ SoundCloud и Jamendo требуют `client_id` - введите свои ключи в `SoundCloudProvider.clientID` и `JamendoProvider.clientID` (бесплатная регистрация). Без ключей поиск вернёт пусто, а не заглушки.
-- ⚠️ Internet Archive - публичный, без ключа. Поиск зависит от доступности `https://archive.org/search/api`.
+- ⚠️ Internet Archive и Mixcloud работают без ключа; выдача зависит от доступности их публичных API.
 - ⚠️ Mixcloud отдаёт только cloudcast (сеты), прямого `stream_url` в API нет - поэтому загрузка через Mixcloud недоступна, а поиск работает.
 - ⚠️ Эквалайзер UI реализован, но фактическая обработка звука требует AVAudioEngine-пайплайна - в текущей реализации настройки сохраняются, звук идёт через AVPlayer.
-- ⚠️ Lyrics: отображается только если провайдер вернул текст. Текущие провайдеры не возвращают текст - пустое состояние честное.
+- ⚠️ Lyrics: отображается только если провайдер вернул текст. Текущие провайдеры не возвращают текст.
 
 ## Совместимость
 
-- iPhone 15 Pro Max и другие iPhone с iOS 26+.
+- iPhone с iOS 26+.
 - arm64, Release, без подписи - для Sideloadly.
 - Liquid Glass: на iOS 26+ используется настоящий API `glassEffect`, на ниже - fallback.
 
 ## Как открыть проект локально на macOS
 
-1. Откройте `VELORA/project.yml` в XcodeGen или выполните:
+1. Установите XcodeGen: `brew install xcodegen`
+2. Выполните:
    ```bash
-   xcodegen generate --project-name VELORA
+   cd VELORA
+   xcodegen generate
    ```
-2. Откройте `VELORA/VELORA.xcodeproj`.
-3. Установите устройства, выберите Release, и запустите сборку.
+3. Откройте `VELORA/VELORA.xcodeproj`, выберите свою команду подписи, устройство и запустите сборку.

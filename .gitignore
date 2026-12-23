@@ -3,3 +3,5 @@ DerivedData/
 VELORA-ipa/
 *.pyc
 __pycache__/
+VELORA/VELORA.xcodeproj/
+velora-fail-last.log

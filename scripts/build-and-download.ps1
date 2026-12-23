@@ -5,9 +5,9 @@
 param(
     [string]$Repo = "",
     [string]$Workflow = "build-ios.yml",
-    [string]$Branch = "main",
-    [int]$TimeoutMinutes = 30,
-    [switch]$Watch
+    [string]$Branch = "master",
+    [int]$MaxAttempts = 8,
+    [int]$WaitMinutes = 20
 )
 
 $ErrorActionPreference = "Stop"
@@ -17,38 +17,69 @@ if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
     exit 1
 }
 
-$ghCheck = gh auth status 2>&1
+gh auth status 2>&1 | Out-Null
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Вы не авторизованы в GitHub. Запустите: gh auth login" -ForegroundColor Red
     exit 1
 }
 
 if (-not $Repo) {
-    try {
-        $remote = (git remote get-url origin 2>$null) -replace "https://github.com/", "" -replace "git@github.com:", "" -replace ".git$", ""
-        $Repo = $remote
-    } catch {
+    $remote = (git remote get-url origin 2>$null) -replace "https://github.com/", "" -replace "git@github.com:", "" -replace ".git$", ""
+    if (-not $remote) {
         Write-Host "Не удалось определить репозиторий из git remote. Укажите -Repo owner/repo" -ForegroundColor Yellow
         exit 1
     }
+    $Repo = $remote
 }
 
-Write-Host "Запуск сборки $Workflow в $Repo@$Branch ..." -ForegroundColor Cyan
-gh workflow run $Workflow --repo $Repo --branch $Branch
+$sha = (git rev-parse HEAD).Trim()
+$runId = $null
 
-# Ждём завершения
-$runId = gh run list --repo $Repo --branch $Branch --limit 1 --json databaseId --jq ".[0].databaseId"
-if (-not $runId) {
-    Write-Host "Не удалось получить ID сборки." -ForegroundColor Red
-    exit 1
+for ($attempt = 1; $attempt -le $MaxAttempts; $attempt++) {
+    Write-Host "Попытка $attempt из $MaxAttempts. Запуск сборки $Workflow в $Repo@$Branch ..." -ForegroundColor Cyan
+    gh workflow run $Workflow --repo $Repo --ref $Branch | Out-Null
+    Start-Sleep -Seconds 8
+
+    # Ищем запуск для текущего коммита
+    $run = $null
+    for ($i = 0; $i -lt 10 -and -not $run; $i++) {
+        $runs = gh run list --repo $Repo --workflow $Workflow --branch $Branch --limit 10 --json databaseId,headSha,createdAt | ConvertFrom-Json
+        $run = $runs | Where-Object { $_.headSha -eq $sha } | Select-Object -First 1
+        if (-not $run) { Start-Sleep -Seconds 5 }
+    }
+    if (-not $run) {
+        Write-Host "Не удалось получить ID сборки." -ForegroundColor Red
+        exit 1
+    }
+    $runId = $run.databaseId
+    Write-Host "Run ID: $runId" -ForegroundColor Cyan
+
+    $deadline = (Get-Date).AddMinutes($WaitMinutes)
+    $status = ""
+    while ((Get-Date) -lt $deadline) {
+        $view = gh run view $runId --repo $Repo --json status,conclusion | ConvertFrom-Json
+        if ($view.status -eq "completed") {
+            $status = $view.conclusion
+            break
+        }
+        Start-Sleep -Seconds 15
+    }
+
+    if ($status -eq "success") { break }
+
+    $job = (gh api "repos/$Repo/actions/runs/$runId/jobs" | ConvertFrom-Json).jobs[0]
+    $stepCount = @($job.steps).Count
+    $failed = @($job.steps | Where-Object { $_.conclusion -eq "failure" } | ForEach-Object { $_.name }) -join ", "
+    Write-Host "Сборка не удалась. Статус: $status; шагов: $stepCount; упали: $failed" -ForegroundColor Yellow
+    if ($stepCount -gt 0 -or $status -eq "success") {
+        # Раннер был выделен, значит ошибка в проекте, а не в очереди GitHub
+        if ($stepCount -gt 0) { exit 1 }
+    }
+    Write-Host "Раннер не был выделен (очередь macOS). Пробуем ещё раз..." -ForegroundColor Yellow
 }
 
-Write-Host "Run ID: $runId" -ForegroundColor Cyan
-gh run watch $runId --repo $Repo --poll 5s | Out-Null
-
-$status = gh run view $runId --repo $Repo --json conclusion --jq ".conclusion"
 if ($status -ne "success") {
-    Write-Host "Сборка завершена со статусом: $status" -ForegroundColor Yellow
+    Write-Host "Сборка не завершилась успешно после $MaxAttempts попыток." -ForegroundColor Red
     exit 1
 }
 
