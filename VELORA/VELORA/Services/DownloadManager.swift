@@ -90,7 +90,7 @@ final class DownloadManager: NSObject, ObservableObject {
     }
 
     private func updateItem(for task: URLSessionTask, _ block: @escaping (DownloadItem) -> Void) {
-        let urlString = task.originalURL?.absoluteString ?? task.currentRequest?.url?.absoluteString ?? ""
+        let urlString = task.originalRequest?.url?.absoluteString ?? task.currentRequest?.url?.absoluteString ?? ""
         DispatchQueue.main.async { [weak self] in
             guard let self, let item = self.downloads.first(where: { $0.audioURLString == urlString }) else { return }
             block(item)
@@ -123,7 +123,9 @@ final class DownloadManager: NSObject, ObservableObject {
 
 extension DownloadManager: URLSessionDownloadDelegate {
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
-        let fileName = downloadTask.originalURL?.lastPathComponent ?? "\(UUID().uuidString).mp3"
+        let remoteURL = downloadTask.originalRequest?.url ?? downloadTask.currentRequest?.url
+        let suggestedName = remoteURL?.lastPathComponent ?? ""
+        let fileName = suggestedName.isEmpty ? "\(UUID().uuidString).mp3" : suggestedName
         let destination = downloadDirectoryURL.appendingPathComponent(fileName)
         try? FileManager.default.removeItem(at: destination)
         do {
