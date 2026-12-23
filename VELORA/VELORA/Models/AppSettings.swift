@@ -1,10 +1,9 @@
 import SwiftData
 import Foundation
 
-@MainActor
 @Model
 final class AppSettings {
-    @PrimaryKey var id: UUID = UUID()
+    @Attribute(.unique) var id: UUID = UUID()
     var themeRaw: String = ThemeMode.system.rawValue
     var transparency: Double = 0.6
     var wifiOnlyDownloads: Bool = true
@@ -15,7 +14,7 @@ final class AppSettings {
     var equalizerBass: Double = 0
     var equalizerMid: Double = 0
     var equalizerTreble: Double = 0
-    var equalizerPresetRaw: String = "Flat"
+    var equalizerPresetRaw: String = EqualizerPreset.flat.rawValue
 
     var theme: ThemeMode {
         get { ThemeMode(rawValue: themeRaw) ?? .system }

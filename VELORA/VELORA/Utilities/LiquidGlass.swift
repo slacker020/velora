@@ -1,46 +1,56 @@
 import SwiftUI
 
 // Liquid Glass: на iOS 26+ используется настоящий API glassEffect.
-// На iOS 25 и ниже - fallback: полупрозрачный материал, граница и блик.
+// На более старых версиях - fallback: полупрозрачный материал и граница.
+struct LiquidGlassModifier: ViewModifier {
+    var cornerRadius: CGFloat = 20
+    var tint: Color? = nil
+    var interactive: Bool = false
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+    }
+
+    @available(iOS 26.0, *)
+    private var glass: Glass {
+        var glass: Glass = .regular
+        if let tint {
+            glass = glass.tint(tint)
+        }
+        if interactive {
+            glass = glass.interactive()
+        }
+        return glass
+    }
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(glass, in: shape)
+        } else {
+            content
+                .background(.ultraThickMaterial, in: shape)
+                .overlay {
+                    shape.strokeBorder(Color.white.opacity(0.22), lineWidth: 1)
+                }
+                .background {
+                    if let tint {
+                        shape.fill(tint)
+                    }
+                }
+        }
+    }
+}
+
 extension View {
     func liquidGlass(
         cornerRadius: CGFloat = 20,
         tint: Color? = nil,
         interactive: Bool = false
     ) -> some View {
-        modifier { view in
-            if #available(iOS 26.0, *) {
-                // Настоящий Liquid Glass API (iOS 26+)
-                view
-                    .glassEffect()
-                    .overlay {
-                        RoundedRectangle(cornerRadius: cornerRadius)
-                            .fill((tint ?? Color.white.opacity(0.08)))
-                            .padding(0.5)
-                    }
-                    .overlay {
-                        RoundedRectangle(cornerRadius: cornerRadius)
-                            .strokeBorder(Color.white.opacity(0.35), lineWidth: 1)
-                    }
-                    .shadow(radius: 12, yRadius: 4)
-            } else {
-                view
-                    .background(.ultraThickMaterial.opacity(0.6))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: cornerRadius)
-                            .fill((tint ?? Color.white.opacity(0.08)))
-                    }
-                    .overlay {
-                        RoundedRectangle(cornerRadius: cornerRadius)
-                            .strokeBorder(Color.white.opacity(0.35), lineWidth: 1)
-                    }
-                    .shadow(radius: 12, yRadius: 4)
-            }
-        }
+        modifier(LiquidGlassModifier(cornerRadius: cornerRadius, tint: tint, interactive: interactive))
     }
-}
 
-extension View {
     func veloraGlassCapsule(
         cornerRadius: CGFloat = 16,
         tint: Color? = nil

@@ -10,8 +10,7 @@ class JamendoProvider: MusicProvider {
 
     func search(query: String, limit: Int = 50) async throws -> [RemoteTrack] {
         guard !clientID.isEmpty else { return [] }
-        let encodedQuery = query.addingPercentEncoding(with: .urlFullRange) ?? query
-        let urlString = "https://api.jamendo.com/v3/tracks/?client_id=\(clientID)&query=\(encodedQuery)&format=json&limit=\(limit)&order=r"
+        let urlString = "https://api.jamendo.com/v3/tracks/?client_id=\(clientID)&namesearch=\(query.urlQueryEncoded)&format=json&limit=\(limit)&order=popularity_total"
         guard let url = URL(string: urlString) else { return [] }
         let (data, _) = try await URLSession.shared.data(from: url)
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [] }
@@ -20,12 +19,20 @@ class JamendoProvider: MusicProvider {
             guard let title = item["title"] as? String,
                   let artist = item["artist_name"] as? String,
                   let audioURL = item["audio"] as? String else { return nil }
+            let identifier: String
+            if let numericID = item["id"] as? Int {
+                identifier = String(numericID)
+            } else if let stringID = item["id"] as? String {
+                identifier = stringID
+            } else {
+                identifier = UUID().uuidString
+            }
             return RemoteTrack(
-                id: "\(item["id"] ?? UUID().uuidString)",
+                id: identifier,
                 title: title,
                 artist: artist,
                 album: item["album_name"] as? String ?? "",
-                genre: (item["tags"] as? [String: Any])?.keys.joined(separator: ", ") ?? "",
+                genre: (item["tags"] as? String) ?? "",
                 duration: Double(item["duration"] as? Int ?? 0),
                 coverURLString: item["image"] as? String,
                 streamURLString: audioURL,

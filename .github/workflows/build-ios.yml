@@ -2,47 +2,68 @@ name: Build VELORA IPA
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, master ]
   workflow_dispatch:
 
 permissions:
   contents: read
-  actions: write
 
 jobs:
   build:
-    runs-on: macos-15-eu-west-1
+    runs-on: macos-15-intel
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
 
-      - name: Xcode version
-        run: xcodebuild -version
+      - name: Select Xcode 26
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1)
+          echo "Selected: $XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          xcodebuild -version
 
       - name: Install XcodeGen
         run: |
-          brew install xcodegen
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
           xcodegen --version
 
       - name: Generate Xcode project
+        working-directory: VELORA
         run: |
-          cd VELORA
+          rm -rf VELORA.xcodeproj
           xcodegen generate
           ls -la
 
       - name: Build unsigned Release IPA (arm64)
         run: |
-          xcodebuild -project VELORA/VELORA.xcodeproj -scheme VELORA -configuration Release -arch arm64 -destination 'platform=iOS' DEVELOPMENT_TEAM="" CODE_SIGNING_ALLOWED=NO -derivedDataPath ./DerivedData
+          set -o pipefail
+          xcodebuild \
+            -project VELORA/VELORA.xcodeproj \
+            -scheme VELORA \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath ./DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
 
-      - name: Create Payload/VELORA.app and IPA
+      - name: Package IPA
         run: |
+          APP_PATH=$(find DerivedData/Build/Products -type d -name "VELORA.app" | head -n 1)
+          echo "App: $APP_PATH"
+          test -n "$APP_PATH"
+          test -f "$APP_PATH/VELORA"
+          test -f "$APP_PATH/Info.plist"
+          rm -rf Payload VELORA.ipa
           mkdir -p Payload
-          cp -r DerivedData/Build/Products/Release-arm64-iphoneos/VELORA.app Payload/
-          zip -q -j VELORA.ipa Payload/VELORA.app
+          cp -R "$APP_PATH" Payload/
+          zip -qry VELORA.ipa Payload
+          unzip -l VELORA.ipa | head -n 30
           ls -lh VELORA.ipa
-          ls -R Payload
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4

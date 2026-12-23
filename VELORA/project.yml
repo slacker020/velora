@@ -1,20 +1,40 @@
 name: VELORA
+options:
+  createIntermediateGroups: true
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
 targets:
   VELORA:
     type: application
     platform: iOS
-    deploymentTarget:
-      iOS: "26.0"
-    productName: VELORA
-    productIdentifier: com.velora.app
-    organizationName: VELORA
+    deploymentTarget: "26.0"
     sources:
       - path: VELORA
-        type: group
+        excludes:
+          - Info.plist
     settings:
-      SWIFT_VERSION: 6.0
-      ARCHS: arm64
-      DEVELOPMENT_ASPECT: iPhone
-      TARGETED_ARCHITECTURE: arm64
-      ALWAYS_EMBED_SWIFT_ASSETS_IN_BUNDLE: YES
-      INFOPLIST_FILE: VELORA/Info.plist
+      base:
+        PRODUCT_NAME: VELORA
+        PRODUCT_BUNDLE_IDENTIFIER: com.velora.app
+        INFOPLIST_FILE: VELORA/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_STYLE: Manual
+        DEVELOPMENT_TEAM: ""
+schemes:
+  VELORA:
+    build:
+      targets:
+        VELORA: all
+    run:
+      config: Release
+    archive:
+      config: Release

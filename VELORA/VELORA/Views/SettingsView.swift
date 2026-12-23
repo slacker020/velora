@@ -3,97 +3,170 @@ import SwiftData
 
 struct SettingsView: View {
     @EnvironmentObject var playerManager: PlayerManager
-    @Environment(\.modelContext) var modelContext
+    @EnvironmentObject var downloadManager: DownloadManager
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel = SettingsViewModel()
 
     var body: some View {
         ZStack {
             playerManager.palette.background.ignoresSafeArea()
-            ScrollView {
-                VStack(spacing: 16) {
-                    Text("Настройки")
-                        .font(.title.bold())
-                        .foregroundColor(.white)
-                        .frame(alignment: .leading, maxWidth: .infinity)
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack {
+                        Text("Настройки")
+                            .font(.largeTitle.bold())
+                            .foregroundColor(.white)
+                        Spacer()
+                        Button {
+                            dismiss()
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.headline)
+                                .foregroundColor(.white)
+                                .frame(width: 42, height: 42)
+                                .liquidGlass(cornerRadius: 21)
+                        }
+                        .buttonStyle(.plain)
+                    }
 
-                    Picker("Тема", selection: Binding(get: { viewModel.settings?.theme ?? .system }, set: { viewModel.toggleTheme($0) })) {
+                    sectionLabel("Тема")
+                    Picker("Тема", selection: Binding(
+                        get: { viewModel.settings?.theme ?? .system },
+                        set: { viewModel.toggleTheme($0) }
+                    )) {
                         Text("Светлая").tag(ThemeMode.light)
                         Text("Тёмная").tag(ThemeMode.dark)
-                        Text("Адаптивная").tag(ThemeMode.system)
+                        Text("Системная").tag(ThemeMode.system)
                     }
+                    .pickerStyle(.segmented)
                     .padding(12)
-                    .liquidGlass(cornerRadius: 12)
+                    .liquidGlass(cornerRadius: 16)
 
-                    Slider(value: Binding(get: { viewModel.settings?.transparency ?? 0.6 }, set: { viewModel.updateTransparency($0) }), minValue: 0.1, maxValue: 1.0)
-                        .padding(12)
-                        .liquidGlass(cornerRadius: 12)
+                    sectionLabel("Интенсивность стекла")
+                    Slider(
+                        value: Binding(
+                            get: { viewModel.settings?.transparency ?? 0.6 },
+                            set: { viewModel.updateTransparency($0) }
+                        ),
+                        in: 0.1...1.0
+                    )
+                    .tint(.white)
+                    .padding(12)
+                    .liquidGlass(cornerRadius: 16)
 
-                    Toggle(isOn: Binding(get: { viewModel.settings?.wifiOnlyDownloads ?? true }, set: { viewModel.toggleWifiOnly($0) })) {
+                    Toggle(isOn: Binding(
+                        get: { viewModel.settings?.wifiOnlyDownloads ?? true },
+                        set: { viewModel.toggleWifiOnly($0) }
+                    )) {
                         Text("Загрузка только по Wi-Fi")
-                            .fontWeight(.bold)
+                            .fontWeight(.semibold)
                             .foregroundColor(.white)
                     }
+                    .tint(.cyan)
                     .padding(12)
-                    .liquidGlass(cornerRadius: 12)
+                    .liquidGlass(cornerRadius: 16)
 
-                    Picker("Качество музыки", selection: Binding(get: { viewModel.settings?.downloadQuality ?? .auto }, set: { viewModel.updateQuality($0) })) {
+                    sectionLabel("Качество музыки")
+                    Picker("Качество музыки", selection: Binding(
+                        get: { viewModel.settings?.downloadQuality ?? .auto },
+                        set: { viewModel.updateQuality($0) }
+                    )) {
                         Text("Авто").tag(AudioQuality.auto)
                         Text("Низкое").tag(AudioQuality.low)
                         Text("Среднее").tag(AudioQuality.medium)
                         Text("Высокое").tag(AudioQuality.high)
-                        Text("Без потерь").tag(AudioQuality.lossless)
+                        Text("Lossless").tag(AudioQuality.lossless)
                     }
+                    .pickerStyle(.segmented)
                     .padding(12)
-                    .liquidGlass(cornerRadius: 12)
+                    .liquidGlass(cornerRadius: 16)
 
-                    Toggle(isOn: Binding(get: { viewModel.settings?.animationsEnabled ?? true }, set: { viewModel.toggleAnimations($0) })) {
+                    Toggle(isOn: Binding(
+                        get: { viewModel.settings?.animationsEnabled ?? true },
+                        set: { viewModel.toggleAnimations($0) }
+                    )) {
                         Text("Анимации")
-                            .fontWeight(.bold)
+                            .fontWeight(.semibold)
                             .foregroundColor(.white)
                     }
+                    .tint(.cyan)
                     .padding(12)
-                    .liquidGlass(cornerRadius: 12)
+                    .liquidGlass(cornerRadius: 16)
 
-                    Text("Таймер сна (минут)")
-                        .fontWeight(.bold)
-                        .foregroundColor(.white)
-                    Slider(value: Binding(get: { Double(viewModel.settings?.sleepTimerMinutes ?? 0) }, set: { viewModel.settings?.sleepTimerMinutes = Int($0) }))
-                        .padding(12)
-                        .liquidGlass(cornerRadius: 12)
+                    sectionLabel("Таймер сна: \(viewModel.settings?.sleepTimerMinutes ?? 0) мин")
+                    Slider(
+                        value: Binding(
+                            get: { Double(viewModel.settings?.sleepTimerMinutes ?? 0) },
+                            set: { newValue in
+                                let minutes = Int(newValue)
+                                viewModel.settings?.sleepTimerMinutes = minutes
+                                playerManager.setSleepTimer(minutes: minutes)
+                            }
+                        ),
+                        in: 0...120,
+                        step: 5
+                    )
+                    .tint(.white)
+                    .padding(12)
+                    .liquidGlass(cornerRadius: 16)
 
-                    Text("Эквалайзер")
-                        .font(.headline.bold())
-                        .foregroundColor(.white)
-                    HStack {
-                        Slider(value: Binding(get: { viewModel.settings?.equalizerBass ?? 0 }, set: { viewModel.settings?.equalizerBass = $0 }))
-                        Text("Низкие")
-                            .foregroundColor(.white)
-                    }
-                    HStack {
-                        Slider(value: Binding(get: { viewModel.settings?.equalizerMid ?? 0 }, set: { viewModel.settings?.equalizerMid = $0 }))
-                        Text("Средние")
-                            .foregroundColor(.white)
-                    }
-                    HStack {
-                        Slider(value: Binding(get: { viewModel.settings?.equalizerTreble ?? 0 }, set: { viewModel.settings?.equalizerTreble = $0 }))
-                        Text("Высокие")
-                            .foregroundColor(.white)
-                    }
+                    sectionLabel("Эквалайзер")
+                    equalizerRow(title: "Низкие", value: Binding(
+                        get: { viewModel.settings?.equalizerBass ?? 0 },
+                        set: { viewModel.settings?.equalizerBass = $0 }
+                    ))
+                    equalizerRow(title: "Средние", value: Binding(
+                        get: { viewModel.settings?.equalizerMid ?? 0 },
+                        set: { viewModel.settings?.equalizerMid = $0 }
+                    ))
+                    equalizerRow(title: "Высокие", value: Binding(
+                        get: { viewModel.settings?.equalizerTreble ?? 0 },
+                        set: { viewModel.settings?.equalizerTreble = $0 }
+                    ))
 
-                    Button(action: {}) {
+                    Button {
+                        downloadManager.clearCache(context: modelContext)
+                    } label: {
                         Text("Очистка кеша")
                             .fontWeight(.bold)
                             .foregroundColor(.white)
-                            .liquidGlass(cornerRadius: 12)
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
+                            .padding(.vertical, 14)
+                            .liquidGlass(cornerRadius: 16)
                     }
+                    .buttonStyle(.plain)
+
+                    Spacer(minLength: 20)
                 }
-                .padding()
-            }
-            .onAppear {
-                Task { await viewModel.load(context: modelContext) }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
             }
         }
+        .onAppear {
+            Task { await viewModel.load(context: modelContext) }
+        }
+        .onDisappear {
+            viewModel.save(context: modelContext)
+        }
+    }
+
+    private func sectionLabel(_ text: String) -> some View {
+        Text(text)
+            .font(.headline.weight(.bold))
+            .foregroundColor(.white)
+    }
+
+    private func equalizerRow(title: String, value: Binding<Double>) -> some View {
+        HStack(spacing: 12) {
+            Text(title)
+                .font(.footnote.weight(.semibold))
+                .foregroundColor(.white)
+                .frame(width: 74, alignment: .leading)
+            Slider(value: value, in: -12...12)
+                .tint(.white)
+        }
+        .padding(12)
+        .liquidGlass(cornerRadius: 16)
     }
 }

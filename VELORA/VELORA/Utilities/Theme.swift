@@ -5,9 +5,7 @@ import SwiftUI
 
 enum VeloraTheme {
     static func palette(for imageURL: String?) -> VeloraPalette {
-        // Синхронная заглушка для превью; реальная палитра приходит асинхронно в PlayerManager.
-        // Здесь возвращаем нейтральную, чтобы UI не мигал.
-        return VeloraPalette.neutral
+        VeloraPalette.neutral
     }
 
     static let defaultPalette: VeloraPalette = .neutral
@@ -20,8 +18,11 @@ extension View {
                 palette.background.ignoresSafeArea()
                 RadialGradient(
                     colors: [palette.accent.opacity(0.35), Color.clear],
-                    gradientStyle: .init(center: .init(x: 0.5, y: 0.25), radius: 0.7)
-                ).ignoresSafeArea()
+                    center: UnitPoint(x: 0.5, y: 0.25),
+                    startRadius: 0,
+                    endRadius: 380
+                )
+                .ignoresSafeArea()
             }
         }
     }
@@ -29,14 +30,18 @@ extension View {
 
 struct VeloraPaletteModifier: ViewModifier {
     let palette: VeloraPalette
-    func body(content: Subview) -> Subview {
+
+    func body(content: Content) -> some View {
         content.background {
             ZStack {
                 palette.background.ignoresSafeArea()
                 RadialGradient(
                     colors: [palette.accent.opacity(0.35), Color.clear],
-                    gradientStyle: .init(center: .init(x: 0.5, y: 0.25), radius: 0.7)
-                ).ignoresSafeArea()
+                    center: UnitPoint(x: 0.5, y: 0.25),
+                    startRadius: 0,
+                    endRadius: 380
+                )
+                .ignoresSafeArea()
             }
         }
     }

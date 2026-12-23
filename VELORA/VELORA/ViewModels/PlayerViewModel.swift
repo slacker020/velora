@@ -1,10 +1,9 @@
 import SwiftUI
+import Combine
 
-@MainActor
-@Observable
-class PlayerViewModel {
-    var playerManager: PlayerManager
-    var isExpanded: Bool = false
+final class PlayerViewModel: ObservableObject {
+    @Published var isExpanded: Bool = false
+    let playerManager: PlayerManager
 
     init(playerManager: PlayerManager) {
         self.playerManager = playerManager

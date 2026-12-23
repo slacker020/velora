@@ -1,10 +1,9 @@
 import SwiftData
 import Foundation
 
-@MainActor
 @Model
 final class Track {
-    @PrimaryKey var id: UUID = UUID()
+    @Attribute(.unique) var id: UUID = UUID()
     var title: String = ""
     var artist: String = ""
     var album: String = ""
@@ -21,7 +20,7 @@ final class Track {
     var playCount: Int = 0
     var dateAdded: Date = Date()
     var lyricsString: String? = nil
-    @Relationship(inverse: #_Playlist.tracks) var playlists: [Playlist] = []
+    @Relationship(inverse: \Playlist.tracks) var playlists: [Playlist] = []
 
     init() {}
 
@@ -41,12 +40,12 @@ final class Track {
 
     func localURL() -> URL? {
         guard let filePath else { return nil }
-        return URL(filePath: filePath)
+        return URL(fileURLWithPath: filePath)
     }
 
     func playableURL() -> URL? {
-        if isDownloaded && !filePath.isEmpty {
-            return URL(filePath: filePath)
+        if isDownloaded, let filePath, !filePath.isEmpty {
+            return URL(fileURLWithPath: filePath)
         }
         guard let audioURLString, let url = URL(string: audioURLString) else { return nil }
         return url

@@ -1,27 +1,44 @@
 import SwiftUI
 import SwiftData
+import Combine
 
-@MainActor
-@Observable
-class SearchViewModel {
-    var query: String = ""
-    var results: [RemoteTrack] = []
-    var bestResult: RemoteTrack?
-    var history: [SearchHistory] = []
-    var isLoading: Bool = false
-    var isSearching: Bool = false
-    var errorMessage: String?
+final class SearchViewModel: ObservableObject {
+    @Published var query: String = ""
+    @Published var results: [RemoteTrack] = []
+    @Published var bestResult: RemoteTrack?
+    @Published var history: [SearchHistory] = []
+    @Published var isLoading: Bool = false
+    @Published var isSearching: Bool = false
+    @Published var errorMessage: String?
+
+    private let service = MusicSearchService()
+
+    func loadHistory(context: ModelContext) {
+        history = (try? context.fetch(
+            FetchDescriptor<SearchHistory>(sortBy: [SortDescriptor(\SearchHistory.date, order: .reverse)])
+        )) ?? []
+    }
 
     func search(context: ModelContext) async {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            results = []
+            bestResult = nil
+            errorMessage = nil
+            return
+        }
         isSearching = true
+        errorMessage = nil
         defer { isSearching = false }
-        let service = MusicSearchService()
-        results = await service.search(query: query, limit: 50)
+        results = await service.search(query: trimmed, limit: 50)
         bestResult = results.first
-        let historyItem = SearchHistory(query: query, resultsCount: results.count)
+        if results.isEmpty {
+            errorMessage = "Ничего не найдено."
+        }
+        let historyItem = SearchHistory(query: trimmed, resultsCount: results.count)
         context.insert(historyItem)
         try? context.save()
-        history = try? context.fetch(FetchDescriptor<SearchHistory>(sortBy: [SortDescriptor(\SearchHistory.date, order: .reverse)])) ?? []
+        loadHistory(context: context)
     }
 
     func suggestions(context: ModelContext) -> [String] {

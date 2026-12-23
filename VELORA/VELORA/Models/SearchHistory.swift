@@ -1,10 +1,9 @@
 import SwiftData
 import Foundation
 
-@MainActor
 @Model
 final class SearchHistory {
-    @PrimaryKey var id: UUID = UUID()
+    @Attribute(.unique) var id: UUID = UUID()
     var query: String = ""
     var date: Date = Date()
     var resultsCount: Int = 0
@@ -17,10 +16,9 @@ final class SearchHistory {
     }
 }
 
-@MainActor
 @Model
 final class ListeningStats {
-    @PrimaryKey var id: UUID = UUID()
+    @Attribute(.unique) var id: UUID = UUID()
     var totalPlays: Int = 0
     var totalListeningTimeSeconds: Double = 0
     var favoriteCount: Int = 0

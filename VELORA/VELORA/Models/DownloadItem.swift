@@ -1,10 +1,9 @@
 import SwiftData
 import Foundation
 
-@MainActor
 @Model
 final class DownloadItem {
-    @PrimaryKey var id: UUID = UUID()
+    @Attribute(.unique) var id: UUID = UUID()
     var trackID: String = ""
     var title: String = ""
     var artist: String = ""

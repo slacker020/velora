@@ -1,5 +1,5 @@
 import SwiftUI
-import CoreImage
+import UIKit
 
 struct VeloraPalette {
     var dominant: Color
@@ -31,18 +31,16 @@ struct VeloraPalette {
     }
 }
 
-@MainActor
-class AdaptiveColorService {
+final class AdaptiveColorService {
     static let shared = AdaptiveColorService()
 
-    init() {}
+    private init() {}
 
     func palette(for imageURL: String?, fallback: VeloraPalette = .neutral) async -> VeloraPalette {
         guard let imageURL, let url = URL(string: imageURL) else { return fallback }
         do {
             let (data, _) = try await URLSession.shared.data(from: url)
-            guard let image = UIImage(data: data), let cgImage = image.cgImage else { return fallback }
-            return analyze(cgImage: cgImage, fallback: fallback)
+            return palette(for: data, fallback: fallback)
         } catch {
             return fallback
         }
@@ -54,42 +52,39 @@ class AdaptiveColorService {
     }
 
     private func analyze(cgImage: CGImage, fallback: VeloraPalette) -> VeloraPalette {
-        let width = Int(cgImage.width)
-        let height = Int(cgImage.height)
-        guard width > 0, height > 0 else { return fallback }
-
-        let buffer = UnsafeMutablePointer<CGFloat>.allocate(capacity: width * height * 4)
-        defer { buffer.deallocate() }
-
-        let context = CGBitmapContext(
-            data: UnsafeMutableRawPointer(buffer).bindMemory(to: CGFloat.self),
-            width: width,
-            height: height,
-            bitsPerComponent: 8,
-            bytesPerRow: width * 4 * MemoryLayout<CGFloat>.stride,
-            space: CGColorSpace(nonIndexed: .sRGB),
-            bitmapInfo: []
-        )!
-        context.draw(cgImage, in: CGRect(origin: .zero, size: CGSize(width: width, height: height)))
-        let data = UnsafeMutableRawPointer(buffer).bindMemory(to: CGFloat.self)
-
-        let stepX = max(1, width / 8)
-        let stepY = max(1, height / 8)
-        var sumR: Double = 0, sumG: Double = 0, sumB: Double = 0
-        var count = 0
-        for y in stride(from: 0, to: height, by: stepY) {
-            for x in stride(from: 0, to: width, by: stepX) {
-                let index = ((y * width) + x) * 4
-                sumR += Double(data[index])
-                sumG += Double(data[index + 1])
-                sumB += Double(data[index + 2])
-                count += 1
-            }
+        let width = 32
+        let height = 32
+        let bytesPerRow = width * 4
+        var pixels = [UInt8](repeating: 0, count: bytesPerRow * height)
+        guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) else { return fallback }
+        let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue
+        let drawn: Bool = pixels.withUnsafeMutableBytes { rawBuffer in
+            guard let context = CGContext(
+                data: rawBuffer.baseAddress,
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bytesPerRow: bytesPerRow,
+                space: colorSpace,
+                bitmapInfo: bitmapInfo
+            ) else { return false }
+            context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
         }
-        guard count > 0 else { return fallback }
-        let r = sumR / Double(count)
-        let g = sumG / Double(count)
-        let b = sumB / Double(count)
+        guard drawn else { return fallback }
+
+        var sumR = 0.0
+        var sumG = 0.0
+        var sumB = 0.0
+        let count = width * height
+        for i in 0..<count {
+            sumR += Double(pixels[i * 4])
+            sumG += Double(pixels[i * 4 + 1])
+            sumB += Double(pixels[i * 4 + 2])
+        }
+        let r = sumR / Double(count) / 255.0
+        let g = sumG / Double(count) / 255.0
+        let b = sumB / Double(count) / 255.0
 
         let dominant = Color(red: r * 0.35 + 0.03, green: g * 0.35 + 0.03, blue: b * 0.35 + 0.03)
         let secondary = Color(red: r * 0.25 + 0.05, green: g * 0.25 + 0.05, blue: b * 0.25 + 0.05)

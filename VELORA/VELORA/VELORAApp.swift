@@ -14,8 +14,13 @@ struct VELORAApp: App {
                 .environmentObject(downloadManager)
                 .environmentObject(searchService)
         }
-        .swiftData {
-            try! ModelContainer(for: [Track.self, Playlist.self, DownloadItem.self, SearchHistory.self, AppSettings.self, ListeningStats.self])
-        }
+        .modelContainer(for: [
+            Track.self,
+            Playlist.self,
+            DownloadItem.self,
+            SearchHistory.self,
+            AppSettings.self,
+            ListeningStats.self
+        ])
     }
 }

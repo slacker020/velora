@@ -1,23 +1,26 @@
 import SwiftUI
 import SwiftData
+import Combine
 
-@MainActor
-@Observable
-class SettingsViewModel {
-    var settings: AppSettings?
-    var cacheSizeMB: Double = 0
+final class SettingsViewModel: ObservableObject {
+    @Published var settings: AppSettings?
+    @Published var cacheSizeMB: Double = 0
 
     func load(context: ModelContext) async {
         do {
-            let descriptor = FetchDescriptor<AppSettings>()
-            settings = try context.fetch(descriptor).first ?? AppSettings()
-            if settings == nil {
+            if let existing = try context.fetch(FetchDescriptor<AppSettings>()).first {
+                settings = existing
+            } else {
                 let newSettings = AppSettings()
                 context.insert(newSettings)
                 try context.save()
                 settings = newSettings
             }
         } catch { }
+    }
+
+    func save(context: ModelContext) {
+        try? context.save()
     }
 
     func toggleTheme(_ theme: ThemeMode) {

@@ -1,8 +1,9 @@
 import Foundation
+import Combine
 
-@MainActor
-class MusicSearchService {
-    var providers: [MusicProvider] = []
+final class MusicSearchService: ObservableObject {
+    private let providers: [MusicProvider]
+
     init() {
         providers = [
             InternetArchiveProvider(),
@@ -13,21 +14,25 @@ class MusicSearchService {
     }
 
     func search(query: String, limit: Int = 50) async -> [RemoteTrack] {
-        var all: [RemoteTrack] = []
-        await withTaskGroup(of: Void.self) { group in
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return [] }
+
+        let collected = await withTaskGroup(of: [RemoteTrack].self) { group in
             for provider in providers {
                 group.addTask {
-                    do {
-                        let results = try await provider.search(query: query, limit: limit)
-                        all.append(contentsOf: results)
-                    } catch { }
+                    (try? await provider.search(query: trimmed, limit: limit)) ?? []
                 }
             }
-            await group.waitAll()
+            var all: [RemoteTrack] = []
+            for await part in group {
+                all.append(contentsOf: part)
+            }
+            return all
         }
+
         // Удаление дубликатов по id + title/artist
         var seen = Set<String>()
-        return all.filter { track in
+        return collected.filter { track in
             let key = "\(track.id)|\(track.title)|\(track.artist)"
             if seen.contains(key) {
                 return false

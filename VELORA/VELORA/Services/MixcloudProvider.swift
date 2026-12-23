@@ -10,7 +10,7 @@ class MixcloudProvider: MusicProvider {
     var requiresKey: Bool { false }
 
     func search(query: String, limit: Int = 50) async throws -> [RemoteTrack] {
-        guard let url = URL(string: "https://api.mixcloud.com/search/?q=\(query.addingPercentEncoding(with: .urlFullRange) ?? query)&format=json&type=cloudcast&sort=-popularity") else { return [] }
+        guard let url = URL(string: "https://api.mixcloud.com/search/?q=\(query.urlQueryEncoded)&format=json&type=cloudcast&sort=-popularity") else { return [] }
         let (data, _) = try await URLSession.shared.data(from: url)
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [] }
         guard let dataArray = json["data"] as? [[String: Any]] else { return [] }

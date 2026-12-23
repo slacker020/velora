@@ -3,128 +3,143 @@ import SwiftData
 
 struct LibraryView: View {
     @EnvironmentObject var playerManager: PlayerManager
-    @Environment(\.modelContext) var modelContext
+    @Environment(\.modelContext) private var modelContext
     @StateObject private var viewModel = LibraryViewModel()
     @State private var segment: String = "Скачано"
 
     var body: some View {
-        ZStack {
-            playerManager.palette.background.ignoresSafeArea()
-            RadialGradient(
-                colors: [playerManager.palette.accent.opacity(0.3), Color.clear],
-                gradientStyle: .init(center: .init(x: 0.5, y: 0.2), radius: 0.7)
-            ).ignoresSafeArea()
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Медиатека")
+                    .font(.largeTitle.bold())
+                    .foregroundColor(.white)
 
-            ScrollView {
-                VStack(spacing: 16) {
-                    Text("Медиатека")
-                        .font(.title.bold())
+                HStack(spacing: 8) {
+                    segmentButton(title: "Скачано", icon: "checkmark.circle.fill", value: "Скачано")
+                    segmentButton(title: "Плейлисты", icon: "list.bullet", value: "Плейлисты")
+                    segmentButton(title: "Избранное", icon: "heart.fill", value: "Избранное")
+                }
+
+                HStack(spacing: 8) {
+                    Button {
+                        let tracks = viewModel.filteredTracks()
+                        if let first = tracks.first {
+                            playerManager.play(track: first, queue: tracks)
+                        }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "play.fill")
+                            Text("Слушать")
+                        }
+                        .font(.footnote.weight(.bold))
                         .foregroundColor(.white)
-                        .frame(alignment: .leading, maxWidth: .infinity)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .liquidGlass(cornerRadius: 14)
+                    }
+                    .buttonStyle(.plain)
 
-                    HStack {
-                        Button(action: { segment = "Скачано" }) {
-                            HStack {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .foregroundColor(segment == "Скачано" ? .white : .white.opacity(0.6))
-                                Text("Скачано")
-                                    .fontWeight(segment == "Скачано" ? .bold : .medium)
-                                    .foregroundColor(.white)
-                            }
-                            .liquidGlass(cornerRadius: 12, tint: segment == "Скачано" ? .white.opacity(0.15) : nil)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
+                    Button {
+                        let tracks = viewModel.filteredTracks().shuffled()
+                        if let first = tracks.first {
+                            playerManager.play(track: first, queue: tracks)
                         }
-                        Button(action: { segment = "Плейлисты" }) {
-                            HStack {
-                                Image(systemName: "list.bulleted")
-                                    .foregroundColor(segment == "Плейлисты" ? .white : .white.opacity(0.6))
-                                Text("Плейлисты")
-                                    .fontWeight(segment == "Плейлисты" ? .bold : .medium)
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "shuffle")
+                            Text("Перемешать")
+                        }
+                        .font(.footnote.weight(.bold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .liquidGlass(cornerRadius: 14)
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                if segment == "Плейлисты" {
+                    if viewModel.playlists.isEmpty {
+                        emptyState("Пока нет плейлистов")
+                    }
+                    ForEach(viewModel.playlists, id: \.id) { playlist in
+                        HStack(spacing: 12) {
+                            CoverArtView(urlString: playlist.coverURLString, cornerRadius: 10, size: 48)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(playlist.name)
+                                    .fontWeight(.semibold)
                                     .foregroundColor(.white)
+                                Text("\(playlist.tracks.count) треков")
+                                    .font(.footnote)
+                                    .foregroundColor(.white.opacity(0.65))
                             }
-                            .liquidGlass(cornerRadius: 12, tint: segment == "Плейлисты" ? .white.opacity(0.15) : nil)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
+                            Spacer()
                         }
                     }
-                    .frame(maxWidth: .infinity)
-
-                    HStack {
-                        Button(action: { if let track = viewModel.filteredTracks().first { playerManager.play(track: track) } }) {
-                            HStack {
+                } else {
+                    let tracks = segment == "Избранное" ? viewModel.favorites : viewModel.filteredTracks()
+                    if tracks.isEmpty {
+                        emptyState(segment == "Избранное" ? "Пока нет избранных треков" : "Пока нет скачанных треков. Найдите музыку во вкладке «Поиск» и скачайте её.")
+                    }
+                    ForEach(tracks, id: \.id) { track in
+                        HStack(spacing: 12) {
+                            CoverArtView(urlString: track.coverURLString, cornerRadius: 10, size: 48)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(track.title)
+                                    .fontWeight(.semibold)
+                                    .foregroundColor(.white)
+                                    .lineLimit(1)
+                                Text(track.artist)
+                                    .font(.footnote)
+                                    .foregroundColor(.white.opacity(0.65))
+                                    .lineLimit(1)
+                            }
+                            Spacer()
+                            Button {
+                                playerManager.play(track: track, queue: tracks)
+                            } label: {
                                 Image(systemName: "play.fill")
-                                Text("Слушать")
-                                    .fontWeight(.bold)
                                     .foregroundColor(.white)
+                                    .frame(width: 40, height: 40)
+                                    .liquidGlass(cornerRadius: 20)
                             }
-                            .liquidGlass(cornerRadius: 12)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                        }
-                        Button(action: {
-                            if !viewModel.filteredTracks().isEmpty {
-                                let shuffled = viewModel.filteredTracks().shuffled()
-                                playerManager.setQueue(shuffled)
-                                if let first = shuffled.first { playerManager.play(track: first, queue: shuffled) }
-                            }
-                        }) {
-                            HStack {
-                                Image(systemName: "shuffle")
-                                Text("Перемешать")
-                                    .fontWeight(.bold)
-                                    .foregroundColor(.white)
-                            }
-                            .liquidGlass(cornerRadius: 12)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-
-                    if segment == "Скачано" {
-                        ForEach(viewModel.filteredTracks(), id: \.id) { track in
-                            HStack {
-                                CoverArtView(urlString: track.coverURLString, cornerRadius: 10, size: 48)
-                                VStack(alignment: .leading) {
-                                    Text(track.title)
-                                        .fontWeight(.bold)
-                                        .foregroundColor(.white)
-                                    Text(track.artist)
-                                        .foregroundColor(.white.opacity(0.7))
-                                }
-                                Spacer()
-                                Image(systemName: "checkmark.circle.fill")
-                                    .foregroundColor(.white.opacity(0.7))
-                                Button(action: {}) {
-                                    Image(systemName: "ellipsis")
-                                        .liquidGlass(cornerRadius: 20)
-                                        .frame(width: 40, height: 40)
-                                }
-                            }
-                            .padding(.vertical, 4)
-                        }
-                    } else {
-                        ForEach(viewModel.playlists, id: \.id) { playlist in
-                            HStack {
-                                CoverArtView(urlString: playlist.coverURLString, cornerRadius: 10, size: 48)
-                                VStack(alignment: .leading) {
-                                    Text(playlist.name)
-                                        .fontWeight(.bold)
-                                        .foregroundColor(.white)
-                                    Text("\(playlist.tracks.count) треков")
-                                        .foregroundColor(.white.opacity(0.7))
-                                }
-                            }
-                            .padding(.vertical, 4)
+                            .buttonStyle(.plain)
                         }
                     }
                 }
-                .padding()
+
+                Spacer(minLength: 130)
             }
-            .onAppear {
-                Task { await viewModel.load(context: modelContext) }
-            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
         }
+        .onAppear {
+            Task { await viewModel.load(context: modelContext) }
+        }
+    }
+
+    private func segmentButton(title: String, icon: String, value: String) -> some View {
+        Button {
+            segment = value
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                Text(title)
+                    .lineLimit(1)
+            }
+            .font(.footnote.weight(segment == value ? .bold : .medium))
+            .foregroundColor(segment == value ? .white : .white.opacity(0.7))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 9)
+            .liquidGlass(cornerRadius: 14, tint: segment == value ? .white.opacity(0.16) : nil)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func emptyState(_ text: String) -> some View {
+        Text(text)
+            .font(.footnote)
+            .foregroundColor(.white.opacity(0.6))
+            .padding(.vertical, 8)
     }
 }

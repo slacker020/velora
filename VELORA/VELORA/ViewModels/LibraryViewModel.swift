@@ -1,33 +1,43 @@
 import SwiftUI
 import SwiftData
+import Combine
 
-@MainActor
-@Observable
-class LibraryViewModel {
-    var downloadedTracks: [Track] = []
-    var favorites: [Track] = []
-    var playlists: [Playlist] = []
-    var albums: [String: [Track]] = [:]
-    var artists: [String: [Track]] = [:]
-    var searchText: String = ""
-    var sortOption: String = "recent"
-    var isLoading: Bool = false
+final class LibraryViewModel: ObservableObject {
+    @Published var downloadedTracks: [Track] = []
+    @Published var favorites: [Track] = []
+    @Published var playlists: [Playlist] = []
+    @Published var albums: [String: [Track]] = [:]
+    @Published var artists: [String: [Track]] = [:]
+    @Published var searchText: String = ""
+    @Published var sortOption: String = "recent"
+    @Published var isLoading: Bool = false
 
     func load(context: ModelContext) async {
         isLoading = true
         defer { isLoading = false }
         do {
-            downloadedTracks = try context.fetch(FetchDescriptor<Track>(predicate: NSPredicate(format: "isDownloaded == true"), sortBy: [SortDescriptor(\Track.dateAdded, order: .reverse)]))
-            favorites = try context.fetch(FetchDescriptor<Track>(predicate: NSPredicate(format: "isFavorite == true"), sortBy: [SortDescriptor(\Track.dateAdded, order: .reverse)]))
-            playlists = try context.fetch(FetchDescriptor<Playlist>(sortBy: [SortDescriptor(\Playlist.createdAt, order: .reverse)]))
+            downloadedTracks = try context.fetch(
+                FetchDescriptor<Track>(
+                    predicate: #Predicate<Track> { $0.isDownloaded == true },
+                    sortBy: [SortDescriptor(\Track.dateAdded, order: .reverse)]
+                )
+            )
+            favorites = try context.fetch(
+                FetchDescriptor<Track>(
+                    predicate: #Predicate<Track> { $0.isFavorite == true },
+                    sortBy: [SortDescriptor(\Track.dateAdded, order: .reverse)]
+                )
+            )
+            playlists = try context.fetch(
+                FetchDescriptor<Playlist>(sortBy: [SortDescriptor(\Playlist.createdAt, order: .reverse)])
+            )
             groupByAlbum()
-            groupByArtist()
         } catch { }
     }
 
     func groupByAlbum() {
-        albums = Dictionary(grouping: downloadedTracks) { $0.album }.mapValues { $0 }
-        artists = Dictionary(grouping: downloadedTracks) { $0.artist }.mapValues { $0 }
+        albums = Dictionary(grouping: downloadedTracks) { $0.album.isEmpty ? "Без альбома" : $0.album }
+        artists = Dictionary(grouping: downloadedTracks) { $0.artist.isEmpty ? "Неизвестный исполнитель" : $0.artist }
     }
 
     func sortedTracks() -> [Track] {
